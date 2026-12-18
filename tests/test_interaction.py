@@ -316,6 +316,9 @@ class FakeNoteSender:
         self.note_offs += 1
         self.sent.append(("note_offs",))
 
+    def handle(self):
+        self.handled = getattr(self, "handled", 0) + 1
+
 
 @pytest.fixture
 def callresponse_server(interaction_server):
@@ -371,6 +374,15 @@ def test_user_input_leaves_notes_alone_outside_callresponse(callresponse_server)
     server.mode = "polyphony"
     server.construct_input_list([(0, 0.5)])
     assert fake.note_offs == 0
+
+
+@pytest.mark.parametrize("mode", ["callresponse", "polyphony", "battle", "useronly"])
+def test_inputs_are_read_in_every_mode(callresponse_server, mode):
+    """MIDI and serial inputs are polled by the loop, so it has to poll them in every mode."""
+    server, fake = callresponse_server
+    server.mode = mode
+    server.interaction_step()
+    assert fake.handled == 1
 
 
 def test_make_prediction(interaction_server, default_neural_network):

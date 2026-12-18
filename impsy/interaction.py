@@ -535,6 +535,22 @@ class InteractionServer(object):
         self._stop_command_listener()
         close_log(self.logger)
 
+    def interaction_step(self):
+        """One pass of the interaction loop: predict, read inputs, update call-response."""
+        # Handle LSTM reset requests from OSC commands
+        if self._reset_requested:
+            self.net.reset_lstm_states()
+            self._reset_requested = False
+            click.secho("LSTM states reset.", fg="green")
+        if not self.paused:
+            self.make_prediction(self.net)
+        # Inputs are read in every mode: MIDI and serial are polled here, so
+        # skipping this means nothing is logged or heard from them.
+        for sender in self.senders:
+            sender.handle()
+        if self.mode == "callresponse":
+            self.monitor_user_action()
+
     def serve_forever(self):
         """Run the interaction server opening required IO."""
         click.secho("Preparing MDRNN.", fg="yellow")
@@ -551,17 +567,7 @@ class InteractionServer(object):
             rnn_thread.start()
             click.secho("RNN Thread Started", fg="green")
             while True:
-                # Handle LSTM reset requests from OSC commands
-                if self._reset_requested:
-                    self.net.reset_lstm_states()
-                    self._reset_requested = False
-                    click.secho("LSTM states reset.", fg="green")
-                if not self.paused:
-                    self.make_prediction(self.net)
-                if self.mode == "callresponse":
-                    for sender in self.senders:
-                        sender.handle()  # handle incoming inputs
-                    self.monitor_user_action()
+                self.interaction_step()
         except KeyboardInterrupt:
             click.secho("\nCtrl-C received... exiting.", fg="red")
             rnn_thread.join(timeout=1.0)
