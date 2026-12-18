@@ -94,12 +94,12 @@ Controls the prediction loop's behaviour.
 | Key | Type | Required | Notes |
 |---|---|---|---|
 | `mode` | string | yes | One of `"callresponse"`, `"polyphony"`, `"battle"`, `"useronly"`. See below. |
-| `threshold` | float | yes | Seconds of user inactivity before `callresponse` mode hands over to the RNN. `0.1` is a typical value. Ignored in other modes. |
+| `threshold` | float | yes | Seconds of user inactivity before `callresponse` mode hands over to the RNN. `0.1` suits knob and fader controllers; for a keyboard use `1`–`2`, since gaps between notes in a phrase are often longer than 0.1 s. Ignored in other modes. |
 | `input_thru` | bool | yes | When `true`, every user input is also sent straight back to the outputs (useful when input and output devices are different — the input device gets to "monitor itself"). When `false`, inputs only feed the RNN. |
 
 ### Modes
 
-- **`callresponse`** — user and RNN take turns. The RNN waits until the user has been silent for `threshold` seconds, then plays back. As soon as the user moves again, the RNN stops. The most musical default for solo use.
+- **`callresponse`** — user and RNN take turns. The RNN waits until the user has been silent for `threshold` seconds, then plays back. As soon as the user moves again, the RNN stops and any notes it left sounding on MIDI outputs are turned off. The most musical default for solo use.
 - **`polyphony`** — user and RNN play simultaneously. RNN predictions are conditioned on user input but not on its own previous output.
 - **`battle`** — RNN plays autonomously, conditioned on its own output. User input is logged but does not steer the model. Useful for autonomous performance.
 - **`useronly`** — RNN does not play. Used for collecting training data without a model loaded, or for testing a controller mapping.

@@ -302,6 +302,77 @@ def test_monitor_user_action_switch_to_call(interaction_server):
     assert interaction_server.rnn_to_rnn is False
 
 
+class FakeNoteSender:
+    """Stands in for a MIDI output that can turn its notes off."""
+
+    def __init__(self):
+        self.note_offs = 0
+        self.sent = []
+
+    def send(self, values):
+        self.sent.append(("values", list(values)))
+
+    def send_midi_note_offs(self):
+        self.note_offs += 1
+        self.sent.append(("note_offs",))
+
+
+@pytest.fixture
+def callresponse_server(interaction_server):
+    """The shared server in call-response mode, in the middle of a response, with a fake output."""
+    fake = FakeNoteSender()
+    saved = (
+        interaction_server.senders,
+        interaction_server.mode,
+        interaction_server.config["interaction"]["input_thru"],
+    )
+    interaction_server.senders = [fake]
+    interaction_server.mode = "callresponse"
+    interaction_server.call_response_mode = "response"
+    yield interaction_server, fake
+    (
+        interaction_server.senders,
+        interaction_server.mode,
+        interaction_server.config["interaction"]["input_thru"],
+    ) = saved
+    interaction_server.call_response_mode = "call"
+    while not interaction_server.interface_input_queue.empty():
+        interaction_server.interface_input_queue.get_nowait()
+
+
+def test_switch_to_call_turns_off_model_notes(callresponse_server):
+    """Leaving response mode sends note-offs once, not on every later check."""
+    server, fake = callresponse_server
+    server.rnn_output_buffer.put_nowait(np.zeros(server.dimension))
+    server.last_user_interaction_time = time.time()
+    server.monitor_user_action()
+    assert server.call_response_mode == "call"
+    assert fake.note_offs == 1
+    assert server.rnn_output_buffer.empty()
+    server.monitor_user_action()
+    assert fake.note_offs == 1
+
+
+def test_user_input_turns_off_model_notes_before_thru(callresponse_server):
+    """When the user interrupts a response, the model's notes stop before the thru output,
+    and a second message doesn't cut off the note the first one sent thru."""
+    server, fake = callresponse_server
+    server.config["interaction"]["input_thru"] = True
+    server.construct_input_list([(0, 0.5)])
+    assert server.call_response_mode == "call"
+    assert [event[0] for event in fake.sent] == ["note_offs", "values"]
+    server.construct_input_list([(0, 0.6)])
+    assert [event[0] for event in fake.sent] == ["note_offs", "values", "values"]
+
+
+def test_user_input_leaves_notes_alone_outside_callresponse(callresponse_server):
+    """In other modes the model keeps playing while the user does."""
+    server, fake = callresponse_server
+    server.mode = "polyphony"
+    server.construct_input_list([(0, 0.5)])
+    assert fake.note_offs == 0
+
+
 def test_make_prediction(interaction_server, default_neural_network):
     """Test that make_prediction processes items from the input queue."""
     interaction_server.user_to_rnn = True

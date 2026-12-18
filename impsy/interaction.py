@@ -370,6 +370,8 @@ class InteractionServer(object):
     def dense_callback(self, values) -> None:
         """insert a dense input list into the interaction stream (e.g., when receiving OSC)."""
         values_arr = np.array(values)
+        if self.mode == "callresponse":
+            self.switch_to_call()  # stop the model's notes before any thru output
         self._broadcast_monitor("in", values_arr)
         if self.verbose:
             print_io("in", values_arr, "yellow")
@@ -393,6 +395,8 @@ class InteractionServer(object):
         One message is one interaction, even if it is mapped to several
         dimensions.
         """
+        if self.mode == "callresponse":
+            self.switch_to_call()  # stop the model's notes before any thru output
         # set up dense interaction list
         # copy: the previous vector may still be queued for the model.
         values = self.last_user_interaction_data[1:].copy()
@@ -464,19 +468,36 @@ class InteractionServer(object):
                     self.last_user_interaction_data
                 )  # prime the RNN queue
         else:
-            # switch to call mode.
-            self.user_to_rnn = True
-            self.rnn_to_rnn = False
-            self.rnn_to_sound = False
-            if self.call_response_mode == "response":
-                click.secho("switching to call.", bg="blue", fg="black")
-                self.call_response_mode = "call"
-                # Empty the RNN queues.
-                while not self.rnn_output_buffer.empty():
-                    # Make sure there's no actions waiting to be synthesised.
-                    self.rnn_output_buffer.get()
+            self.switch_to_call()
+
+    def switch_to_call(self):
+        """Hands control back to the user in Call-Response mode.
+
+        Called when the user plays (before their input is sent thru) and from
+        monitor_user_action. Leaving response mode drops the model's queued
+        output and turns off any notes it left sounding.
+        """
+        self.user_to_rnn = True
+        self.rnn_to_rnn = False
+        self.rnn_to_sound = False
+        if self.call_response_mode == "response":
+            click.secho("switching to call.", bg="blue", fg="black")
+            self.call_response_mode = "call"
+            # Make sure there's no actions waiting to be synthesised.
+            # The playback thread reads this queue too, so don't block on it.
+            while True:
+                try:
+                    self.rnn_output_buffer.get_nowait()
                     self.rnn_output_buffer.task_done()
-                # send MIDI noteoff messages to stop previous sounds
+                except queue.Empty:
+                    break
+            self.send_note_offs()
+
+    def send_note_offs(self):
+        """Turns off any notes left sounding on the MIDI outputs."""
+        for sender in self.senders:
+            if hasattr(sender, "send_midi_note_offs"):
+                sender.send_midi_note_offs()
 
     def prepare_rnn_playback(self, item):
         """Turns a model output [dt, x_1, ..., x_n] into (seconds to wait, values to play, next model input).

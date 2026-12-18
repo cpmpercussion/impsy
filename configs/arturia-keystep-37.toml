@@ -1,0 +1,44 @@
+# IMPSY configuration for an Arturia KeyStep 37
+
+title = "Arturia KeyStep 37"
+owner = "Charles Martin"
+description = "A KeyStep 37 over USB: notes, velocity and the pitch bend and mod strips."
+
+# Basic config
+log_input = true
+log_predictions = false
+verbose = true
+
+# Interaction Configuration
+[interaction]
+mode = "callresponse" # Can be: "callresponse", "polyphony", "battle", "useronly"
+threshold = 2.0 # seconds of silence before the model responds. Longer than the 0.1 used for knob controllers: gaps between notes in a phrase are often longer than that.
+input_thru = false # set to true if out_device is a synth that should also sound what you play
+
+# Model configuration
+[model]
+dimension = 5 # four mappings below plus time
+file = "models/musicMDRNN-dim5-layers2-units64-mixtures5-scale10.tflite" # train this from your own KeyStep logs
+size = "s" # Can be one of: xs, s, m, l, xl
+sigmatemp = 0.01
+pitemp = 1
+timescale = 1
+
+# MIDI Mapping
+# Keep the arpeggiator and sequencer off while logging: their notes are logged
+# as if you had played them. Note-offs and aftertouch aren't used by IMPSY.
+[midi]
+in_device = ["Arturia KeyStep 37"]
+out_device = ["Arturia KeyStep 37"] # change this (and the output mapping name) to your synth's MIDI port
+input."Arturia KeyStep 37" = [
+  ["note_on", 1], # which key
+  ["note_velocity", 1], # how hard
+  ["pitch_bend", 1], # pitch bend strip
+  ["control_change", 1, 1], # mod strip
+]
+output."Arturia KeyStep 37" = [
+  ["note_on", 1],
+  ["note_velocity", 1],
+  ["pitch_bend", 1],
+  ["control_change", 1, 1],
+]

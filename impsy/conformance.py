@@ -140,6 +140,7 @@ def _interaction_server(config, initial_values, start_time):
     server.verbose = False
     server.dimension = config["model"]["dimension"]
     server.paused = False
+    server.mode = "useronly"  # these cases don't depend on the interaction mode
     server.senders = []
     server.interface_input_queue = interaction.queue.Queue()
     server.last_user_interaction_time = start_time
