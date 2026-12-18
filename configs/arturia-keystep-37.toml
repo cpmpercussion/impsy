@@ -2,7 +2,7 @@
 
 title = "Arturia KeyStep 37"
 owner = "Charles Martin"
-description = "A KeyStep 37 over USB: notes, velocity and the pitch bend and mod strips."
+description = "A KeyStep 37 over USB: notes, velocity and the pitch bend strip."
 
 # Basic config
 log_input = true
@@ -17,8 +17,8 @@ input_thru = false # set to true if out_device is a synth that should also sound
 
 # Model configuration
 [model]
-dimension = 5 # four mappings below plus time
-file = "models/musicMDRNN-dim5-layers2-units64-mixtures5-scale10.tflite" # train this from your own KeyStep logs
+dimension = 4 # three mappings below plus time
+file = "models/musicMDRNN-dim4-layers2-units64-mixtures5-scale10.tflite" # the bundled 4D model, not trained on keyboard playing: retrain from your own KeyStep logs
 size = "s" # Can be one of: xs, s, m, l, xl
 sigmatemp = 0.01
 pitemp = 1
@@ -28,17 +28,17 @@ timescale = 1
 # Keep the arpeggiator and sequencer off while logging: their notes are logged
 # as if you had played them. Note-offs and aftertouch aren't used by IMPSY.
 [midi]
+feedback_protection = true # ignore the model's own notes when the output device echoes them back
 in_device = ["Arturia KeyStep 37"]
 out_device = ["Arturia KeyStep 37"] # change this (and the output mapping name) to your synth's MIDI port
 input."Arturia KeyStep 37" = [
   ["note_on", 1], # which key
   ["note_velocity", 1], # how hard
   ["pitch_bend", 1], # pitch bend strip
-  ["control_change", 1, 1], # mod strip
+  # ["control_change", 1, 1], # mod strip: adding this makes dimension 5, which needs its own model
 ]
 output."Arturia KeyStep 37" = [
   ["note_on", 1],
   ["note_velocity", 1],
   ["pitch_bend", 1],
-  ["control_change", 1, 1],
 ]
