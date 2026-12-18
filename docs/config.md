@@ -94,7 +94,7 @@ Controls the prediction loop's behaviour.
 | Key | Type | Required | Notes |
 |---|---|---|---|
 | `mode` | string | yes | One of `"callresponse"`, `"polyphony"`, `"battle"`, `"useronly"`. See below. |
-| `threshold` | float | yes | Seconds of user inactivity before `callresponse` mode hands over to the RNN. `0.1` suits knob and fader controllers; for a keyboard use `1`–`2`, since gaps between notes in a phrase are often longer than 0.1 s. Ignored in other modes. |
+| `threshold` | float | yes | Seconds of user inactivity before `callresponse` mode hands over to the RNN. `0.1` is a typical value: the RNN jumps into short gaps in your playing. Raise it (e.g. `1`–`2`) to make it wait for the end of a phrase. Ignored in other modes. |
 | `input_thru` | bool | yes | When `true`, every user input is also sent straight back to the outputs (useful when input and output devices are different — the input device gets to "monitor itself"). When `false`, inputs only feed the RNN. |
 
 ### Modes

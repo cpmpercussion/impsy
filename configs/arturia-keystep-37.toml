@@ -12,7 +12,7 @@ verbose = true
 # Interaction Configuration
 [interaction]
 mode = "callresponse" # Can be: "callresponse", "polyphony", "battle", "useronly"
-threshold = 2.0 # seconds of silence before the model responds. Longer than the 0.1 used for knob controllers: gaps between notes in a phrase are often longer than that.
+threshold = 0.1 # seconds of silence before the model responds: short, so it jumps into the gaps between notes
 input_thru = false # set to true if out_device is a synth that should also sound what you play
 
 # Model configuration
